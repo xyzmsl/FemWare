@@ -1015,7 +1015,8 @@ function lib:Window(text, b, c, subtitleOverride)
     restorePill.Parent = ui
     restorePill.BackgroundColor3 = BG_BAR
     restorePill.BorderSizePixel = 0
-    restorePill.Position = UDim2.new(0, 16, 0, 16)
+    restorePill.AnchorPoint = Vector2.new(1, 0)
+    restorePill.Position = UDim2.new(1, -16, 0, 16)
     restorePill.Size = UDim2.new(0, 116, 0, 34)
     restorePill.AutoButtonColor = false
     restorePill.Font = FONT_TITLE
