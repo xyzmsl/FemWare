@@ -2334,5 +2334,3 @@ function lib:Tab(...)
 end
 
 return lib
-
-return lib
