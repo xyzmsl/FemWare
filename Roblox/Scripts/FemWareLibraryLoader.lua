@@ -963,16 +963,25 @@ function lib:Window(text, b, c, subtitleOverride)
     Version.Visible = version ~= nil
     NewAccentGradient(Version, 0)
 
-    local TabHold = Instance.new("Frame")
+    local TabHold = Instance.new("ScrollingFrame")
     TabHold.Name = "TabHold"
     TabHold.Parent = Main
+    TabHold.Active = true
     TabHold.BackgroundTransparency = 1
+    TabHold.BorderSizePixel = 0
     TabHold.Position = UDim2.new(0, 14, 0, 47)
-    TabHold.Size = UDim2.new(0, 82, 0, 254)
+    TabHold.Size = UDim2.new(0, 84, 0, 254)
+    TabHold.CanvasSize = UDim2.new(0, 0, 0, 0)
+    TabHold.ScrollBarThickness = 3
+    TabHold.ScrollBarImageColor3 = STROKE
+    TabHold.ScrollingDirection = Enum.ScrollingDirection.Y
     local TabHoldLayout = Instance.new("UIListLayout")
     TabHoldLayout.Parent = TabHold
     TabHoldLayout.SortOrder = Enum.SortOrder.LayoutOrder
     TabHoldLayout.Padding = UDim.new(0, 8)
+    TabHoldLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+        TabHold.CanvasSize = UDim2.new(0, 0, 0, TabHoldLayout.AbsoluteContentSize.Y)
+    end)
 
     local sep = Instance.new("Frame")
     sep.BackgroundColor3 = STROKE
