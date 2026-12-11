@@ -1,30 +1,5 @@
 --[[
     FemWare UI Library
-    A drastic restyle of SkidHubLib — same API, new skin.
-
-    Look:
-      - near-black purple background
-      - blue -> purple -> pink gradient on every accent
-      - ">_ FemWare" monospace terminal title bar, window dots, blinking cursor
-      - rounded corners, gradient neon edge-glow, left accent rails, sparkles
-
-    API (unchanged from SkidHub, plus a few extras):
-      local lib    = loadstring(...)()
-      local win    = lib:Window("Title", accentColor?, closeKeybind?)
-      lib:ChangePresetColor(color)         -- flat + gradient re-derived from one colour
-      lib:SetGradient(ColorSequence)       -- NEW: full control of the accent gradient
-      lib:Notification(title, desc, btn)
-
-      local tab    = win:Tab("Name")
-      tab:Button(text, callback)
-      tab:Toggle(text, default, callback)        -- callback(state)
-      tab:Slider(text, min, max, start, callback)-- callback(value)
-      tab:Dropdown(text, list, callback)         -- callback(value)
-      tab:Colorpicker(text, preset, callback)    -- callback(Color3)
-      tab:Textbox(text, clearOnEnter, callback)  -- callback(text)
-      tab:Bind(text, keyEnum, callback)          -- callback()
-      local lbl = tab:Label(text)   lbl:Set(newText)   -- NEW: :Set
-      tab:Divider(text?)                               -- NEW
 ]]
 
 local Players = game:GetService("Players")
@@ -39,23 +14,21 @@ local Mouse = LocalPlayer:GetMouse()
 local OUT = Enum.EasingDirection.Out
 local QUART = Enum.EasingStyle.Quart
 
-------------------------------------------------------------------- THEME
-local BG         = Color3.fromRGB(21, 18, 27)    -- window base
-local BG_BAR     = Color3.fromRGB(27, 23, 35)    -- title bar
-local ROW        = Color3.fromRGB(30, 26, 38)    -- element base
-local ROW_HOVER  = Color3.fromRGB(39, 33, 50)    -- element hover
-local TRACK      = Color3.fromRGB(46, 40, 58)    -- toggle / slider track
-local STROKE     = Color3.fromRGB(123, 100, 181) -- border tint
+local BG         = Color3.fromRGB(21, 18, 27)
+local BG_BAR     = Color3.fromRGB(27, 23, 35)
+local ROW        = Color3.fromRGB(30, 26, 38)
+local ROW_HOVER  = Color3.fromRGB(39, 33, 50)
+local TRACK      = Color3.fromRGB(46, 40, 58)
+local STROKE     = Color3.fromRGB(123, 100, 181)
 local TEXT       = Color3.fromRGB(236, 232, 245)
 local DIM        = Color3.fromRGB(139, 130, 153)
 local WHITE      = Color3.fromRGB(255, 255, 255)
 
-local FONT_TITLE = Enum.Font.Code        -- terminal
-local FONT_HEAD  = Enum.Font.Code        -- tab names
-local FONT_BODY  = Enum.Font.GothamMedium-- element labels
-local FONT_MONO  = Enum.Font.Code        -- values / keybinds
+local FONT_TITLE = Enum.Font.Code
+local FONT_HEAD  = Enum.Font.Code
+local FONT_BODY  = Enum.Font.GothamMedium
+local FONT_MONO  = Enum.Font.Code
 
--- Signature FemWare gradient: periwinkle -> purple -> pink
 local FEMWARE_SEQ = ColorSequence.new({
     ColorSequenceKeypoint.new(0.00, Color3.fromRGB(143, 168, 240)),
     ColorSequenceKeypoint.new(0.50, Color3.fromRGB(177, 143, 217)),
@@ -64,10 +37,9 @@ local FEMWARE_SEQ = ColorSequence.new({
 local FEMWARE_FLAT = Color3.fromRGB(177, 143, 217)
 
 local lib = {RainbowColorValue = 0, HueSelectionPosition = 0}
-lib.Flags = {}            -- flag -> {get=fn, set=fn} for config save/load
+lib.Flags = {}
 local ConfigFolder = "FemWare"
 
--- register a saveable element under a flag (nil flag = not saved)
 function lib:RegisterFlag(flag, getter, setter)
     if flag == nil then return end
     lib.Flags[tostring(flag)] = {get = getter, set = setter}
@@ -77,19 +49,17 @@ function lib:SetConfigFolder(name)
     ConfigFolder = name or "FemWare"
 end
 
-------------------------------------------------------------------- ACCENT SYSTEM
 local AccentColor = FEMWARE_FLAT
 local AccentSequence = FEMWARE_SEQ
 
-local FlatAccentObjects = {} -- { {object, property}, ... }
-local GradientObjects = {}   -- UIGradient instances tinting the accent
+local FlatAccentObjects = {}
+local GradientObjects = {}
 
 local function HueShift(color, dh, ds, dv)
     local h, s, v = Color3.toHSV(color)
     return Color3.fromHSV((h + (dh or 0)) % 1, math.clamp(s + (ds or 0), 0, 1), math.clamp(v + (dv or 0), 0, 1))
 end
 
--- Build a cohesive blue->base->pink sweep around any single accent colour.
 local function BuildSequence(base)
     return ColorSequence.new({
         ColorSequenceKeypoint.new(0.00, HueShift(base, -0.07, -0.04, 0.06)),
@@ -103,7 +73,6 @@ local function RegisterFlat(object, property)
     object[property] = AccentColor
 end
 
--- Parent a themed UIGradient to `parent` (tints its fill / text / image).
 local function NewAccentGradient(parent, rotation)
     local g = Instance.new("UIGradient")
     g.Color = AccentSequence
@@ -140,13 +109,12 @@ end
 
 function lib:SetGradient(sequence)
     AccentSequence = sequence
-    -- pull a representative flat colour from the middle of the sequence
+
     local kp = sequence.Keypoints
     AccentColor = kp[math.ceil(#kp / 2)].Value
     ApplyAccent()
 end
 
-------------------------------------------------------------------- HELPERS
 local function Tween(object, duration, properties)
     local t = TweenService:Create(object, TweenInfo.new(duration, Enum.EasingStyle.Quad, OUT), properties)
     t:Play()
@@ -174,7 +142,6 @@ local function Stroke(object, thickness, color, transparency)
     return s
 end
 
--- A thin vertical gradient rail down the left edge of a row.
 local function AccentRail(parent, height)
     local rail = Instance.new("Frame")
     rail.Name = "Rail"
@@ -193,7 +160,7 @@ local function Sparkle(parent, position, size)
     local s = Instance.new("TextLabel")
     s.Name = "Sparkle"
     s.BackgroundTransparency = 1
-    s.Text = "\u{2726}" -- ✦
+    s.Text = "\u{2726}"
     s.Font = Enum.Font.GothamBold
     s.TextSize = size or 13
     s.Size = UDim2.new(0, 16, 0, 16)
@@ -201,7 +168,7 @@ local function Sparkle(parent, position, size)
     s.TextColor3 = WHITE
     NewAccentGradient(s, 45)
     s.Parent = parent
-    -- gentle twinkle
+
     task.spawn(function()
         while s.Parent do
             Tween(s, 1.1, {TextTransparency = 0.6})
@@ -223,7 +190,6 @@ local function AddHover(button)
     end)
 end
 
--- CoreGui is only writable from elevated contexts; fall back to PlayerGui.
 local function GetGuiParent()
     local ok, cg = pcall(function()
         local c = game:GetService("CoreGui")
@@ -244,14 +210,11 @@ ui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 ui.ResetOnSpawn = false
 ui.Parent = GetGuiParent()
 
-------------------------------------------------------------------- GLOBAL LOOPS
--- Rainbow value (used by the colour picker), time-based so FPS doesn't change its speed.
 RunService.Heartbeat:Connect(function(dt)
     lib.RainbowColorValue = (lib.RainbowColorValue + dt / 8.5) % 1
     lib.HueSelectionPosition = (1 - lib.RainbowColorValue) * 80
 end)
 
--- Living shimmer: drift every accent gradient's offset very slightly.
 RunService.Heartbeat:Connect(function()
     local ox = math.sin(os.clock() * 0.6) * 0.12
     for i = #GradientObjects, 1, -1 do
@@ -264,7 +227,6 @@ RunService.Heartbeat:Connect(function()
     end
 end)
 
-------------------------------------------------------------------- DRAGGING
 local function MakeDraggable(handle, object)
     local dragging = false
     local dragInput, dragStart, startPos
@@ -303,7 +265,6 @@ local function MakeDraggable(handle, object)
     end)
 end
 
-------------------------------------------------------------------- TYPEWRITER
 local function Typewrite(label, fullText, perChar)
     label.Text = ""
     for i = 1, #fullText do
@@ -313,9 +274,6 @@ local function Typewrite(label, fullText, perChar)
     end
 end
 
-------------------------------------------------------------------- LOADING
--- Plays a FemWare "boot" splash and yields until it finishes.
--- Call it before lib:Window, e.g. lib:Loading("FemWare", "booting...", 3)
 function lib:Loading(titleText, subtitle, duration)
     titleText = titleText or "FemWare"
     subtitle = subtitle or "initializing..."
@@ -436,8 +394,6 @@ function lib:Loading(titleText, subtitle, duration)
     Backdrop:Destroy()
 end
 
-------------------------------------------------------------------- TOASTS
--- Stacking toast notifications in the bottom-right, independent of any window.
 local ToastHolder
 local function EnsureToastHolder()
     if ToastHolder and ToastHolder.Parent then
@@ -467,8 +423,6 @@ local TOAST_TYPES = {
     error   = Color3.fromRGB(231, 120, 140),
 }
 
--- lib:Notify("text")  or  lib:Notify({Title=, Content=, Duration=, Type=})
--- Type is one of: info | success | warn | error. Returns a handle with :Close().
 function lib:Notify(opts)
     if type(opts) == "string" then opts = {Title = opts} end
     opts = opts or {}
@@ -588,9 +542,6 @@ function lib:Notify(opts)
     return {Close = dismiss}
 end
 
-------------------------------------------------------------------- CONFIG
--- Executors expose a file API as globals; feature-detect so this degrades
--- gracefully where it's missing (MacSploit, Madium and most others have it).
 local function hasFileAPI()
     return type(writefile) == "function" and type(readfile) == "function" and type(isfile) == "function"
 end
@@ -601,7 +552,6 @@ local function ensureFolder(path)
     end
 end
 
--- make stored values JSON-safe (Color3 isn't, on its own)
 local function serialize(v)
     if typeof(v) == "Color3" then
         return {__t = "Color3", r = v.R, g = v.G, b = v.B}
@@ -674,13 +624,6 @@ function lib:ListConfigs()
     return out
 end
 
-------------------------------------------------------------------- KEY SYSTEM
--- Gate screen. Yields until the user enters a valid key (returns true) or
--- closes it (returns false). The entered key is only compared locally against
--- the keys you provide / fetch — nothing the user types is sent anywhere.
--- opts = { Enabled=, Title=, Note=, Key="X" or Keys={...}, Url="https://.../key.txt"?, GetKeyLink=? }
--- Toggle it globally with lib:SetKeySystem(false), or per call with opts.Enabled.
--- When disabled it does nothing and returns true, so you can leave the call in.
 local KeySystemEnabled = true
 function lib:SetKeySystem(state)
     KeySystemEnabled = state and true or false
@@ -878,12 +821,6 @@ function lib:KeySystem(opts)
     return success
 end
 
-------------------------------------------------------------------- WINDOW
--- Window(title, accentColor?, closebind?)                 -- classic
--- Window(title, anything, versionString, subtitleOverride?) -- 3-part title
--- The subtitle under the main title auto-detects the current game's name
--- (pass subtitleOverride to set it manually). A non-Color3 2nd arg is ignored,
--- so Window("FemWare", "placeholder", "v1.1.2") works and the game is detected.
 function lib:Window(text, b, c, subtitleOverride)
     local accent = (typeof(b) == "Color3") and b or nil
     local version = (type(c) == "string") and c or nil
@@ -910,11 +847,9 @@ function lib:Window(text, b, c, subtitleOverride)
     Main.ClipsDescendants = true
     Corner(Main, 10)
 
-    -- gradient neon edge-glow
     local mainStroke = Stroke(Main, 1.6, STROKE, 0.25)
     NewAccentGradient(mainStroke, 45)
 
-    -- title bar
     local TopBar = Instance.new("Frame")
     TopBar.Name = "TopBar"
     TopBar.Parent = Main
@@ -938,7 +873,6 @@ function lib:Window(text, b, c, subtitleOverride)
     underline.Parent = TopBar
     NewAccentGradient(underline, 0)
 
-    -- window dots (blue / purple / pink), aligned with the main title line
     local dotColors = {Color3.fromRGB(143, 168, 240), Color3.fromRGB(177, 143, 217), Color3.fromRGB(231, 154, 200)}
     for i = 1, 3 do
         local dot = Instance.new("Frame")
@@ -950,7 +884,6 @@ function lib:Window(text, b, c, subtitleOverride)
         Corner(dot, 4)
     end
 
-    -- part 1: ">_ Title" (main) on line 1
     local Title = Instance.new("TextLabel")
     Title.Name = "Title"
     Title.Parent = TopBar
@@ -963,7 +896,6 @@ function lib:Window(text, b, c, subtitleOverride)
     Title.TextSize = 15
     Title.TextXAlignment = Enum.TextXAlignment.Left
 
-    -- blinking cursor after the main title
     local cursor = Instance.new("Frame")
     cursor.Name = "Cursor"
     cursor.BorderSizePixel = 0
@@ -980,7 +912,6 @@ function lib:Window(text, b, c, subtitleOverride)
         end
     end)
 
-    -- part 2: subtitle (auto-detected game name) on line 2
     local Subtitle = Instance.new("TextLabel")
     Subtitle.Name = "Subtitle"
     Subtitle.Parent = TopBar
@@ -1010,7 +941,6 @@ function lib:Window(text, b, c, subtitleOverride)
         end)
     end
 
-    -- part 3: version tag, top-right (left of the minimize button)
     local Version = Instance.new("TextLabel")
     Version.Name = "Version"
     Version.Parent = TopBar
@@ -1028,7 +958,6 @@ function lib:Window(text, b, c, subtitleOverride)
 
     Sparkle(TopBar, UDim2.new(1, -132, 0, 6), 11)
 
-    -- tab column
     local TabHold = Instance.new("Frame")
     TabHold.Name = "TabHold"
     TabHold.Parent = Main
@@ -1040,7 +969,6 @@ function lib:Window(text, b, c, subtitleOverride)
     TabHoldLayout.SortOrder = Enum.SortOrder.LayoutOrder
     TabHoldLayout.Padding = UDim.new(0, 8)
 
-    -- faint divider between tab column and content
     local sep = Instance.new("Frame")
     sep.BackgroundColor3 = STROKE
     sep.BackgroundTransparency = 0.8
@@ -1056,7 +984,6 @@ function lib:Window(text, b, c, subtitleOverride)
     Main:TweenSize(UDim2.new(0, 560, 0, 319), OUT, QUART, .6, true)
     MakeDraggable(TopBar, Main)
 
-    -- minimize button in the title bar
     local MinBtn = Instance.new("TextButton")
     MinBtn.Name = "Minimize"
     MinBtn.Parent = TopBar
@@ -1065,14 +992,13 @@ function lib:Window(text, b, c, subtitleOverride)
     MinBtn.Position = UDim2.new(1, -12, 0.5, 0)
     MinBtn.Size = UDim2.new(0, 24, 0, 24)
     MinBtn.Font = FONT_MONO
-    MinBtn.Text = "\u{2013}" -- en dash
+    MinBtn.Text = "\u{2013}"
     MinBtn.TextColor3 = DIM
     MinBtn.TextSize = 20
     MinBtn.ZIndex = 3
     MinBtn.MouseEnter:Connect(function() Tween(MinBtn, .2, {TextColor3 = TEXT}) end)
     MinBtn.MouseLeave:Connect(function() Tween(MinBtn, .2, {TextColor3 = DIM}) end)
 
-    -- floating restore pill, shown only while hidden
     local restorePill = Instance.new("TextButton")
     restorePill.Name = "FemWarePill"
     restorePill.Parent = ui
@@ -1092,7 +1018,6 @@ function lib:Window(text, b, c, subtitleOverride)
     local pillStroke = Stroke(restorePill, 1.4, STROKE, 0.3)
     NewAccentGradient(pillStroke, 45)
 
-    -- hide / show state (shared by the keybind, the minimize button and the pill)
     local hidden = false
     local function Show()
         if not hidden then return end
@@ -1117,7 +1042,6 @@ function lib:Window(text, b, c, subtitleOverride)
     MinBtn.MouseButton1Click:Connect(Hide)
     restorePill.MouseButton1Click:Connect(Show)
 
-    -- toggle keybind (CloseBind can be changed later via win:SetToggleKey)
     UserInputService.InputBegan:Connect(function(io, gameProcessed)
         if gameProcessed or io.KeyCode ~= CloseBind then
             return
@@ -1125,7 +1049,6 @@ function lib:Window(text, b, c, subtitleOverride)
         ToggleHide()
     end)
 
-    --------------------------------------------------------------- NOTIFICATION
     function lib:Notification(texttitle, textdesc, textbtn)
         local Hold = Instance.new("TextButton")
         Hold.Name = "NotificationHold"
@@ -1211,10 +1134,8 @@ function lib:Window(text, b, c, subtitleOverride)
         end)
     end
 
-    --------------------------------------------------------------- TABS
     local tabhold = {}
 
-    -- hide / show controls
     function tabhold:Hide() Hide() end
     function tabhold:Show() Show() end
     function tabhold:Toggle() ToggleHide() end
@@ -1225,13 +1146,11 @@ function lib:Window(text, b, c, subtitleOverride)
         Main:Destroy()
     end
 
-    -- auto-load a config on launch (deferred so your elements exist first)
     function tabhold:AutoLoad(name)
         name = name or "default"
         task.defer(function() lib:LoadConfig(name) end)
     end
 
-    -- auto-save a config when the UI is destroyed or the player leaves
     function tabhold:AutoSave(name)
         name = name or "default"
         Main.Destroying:Connect(function() lib:SaveConfig(name) end)
@@ -1242,7 +1161,6 @@ function lib:Window(text, b, c, subtitleOverride)
         end)
     end
 
-    -- convenience: do both with one call
     function tabhold:AutoConfig(name)
         self:AutoLoad(name)
         self:AutoSave(name)
@@ -1326,14 +1244,10 @@ function lib:Window(text, b, c, subtitleOverride)
             Tween(TabTitle, .25, {TextColor3 = WHITE})
         end)
 
-        ----------------------------------------------------------- ELEMENTS
-        -- content builder: used for the whole tab, and again for each Section,
-        -- so every element method works the same inside a section as in the tab.
         local MakeContent
         MakeContent = function(container)
         local content = {}
 
-        -- shared row scaffold: ROW bg, corner, subtle stroke, left accent rail, title
         local function NewRow(height, titleText, titleWidth)
             local row = Instance.new("TextButton")
             row.BackgroundColor3 = ROW
@@ -1407,7 +1321,6 @@ function lib:Window(text, b, c, subtitleOverride)
             end
         end
 
-        -- Toggle(text, callback)  OR  Toggle(text, default, callback, flag)
         function content:Toggle(text, default, callback, flag)
             if type(default) == "function" then
                 default, callback, flag = false, default, callback
@@ -1697,9 +1610,6 @@ function lib:Window(text, b, c, subtitleOverride)
             return h
         end
 
-        -- Textbox(text, callback)  OR  Textbox(text, clearOnEnter, callback)
-        -- Fires live on every keystroke/paste, and never wipes the text on Enter
-        -- (clearing is opt-in only, via the old clearOnEnter flag).
         function content:Textbox(text, a, b, c)
             local callback, clearOnEnter, flag
             if type(a) == "function" then
@@ -1735,20 +1645,16 @@ function lib:Window(text, b, c, subtitleOverride)
             Box.ClearTextOnFocus = false
             Box.ClipsDescendants = true
 
-            -- live update: runs on every character typed or pasted
             Box:GetPropertyChangedSignal("Text"):Connect(function()
                 pcall(callback, Box.Text)
             end)
 
-            -- focus just lights up the field; the text stays put on Enter
             Box.Focused:Connect(function()
                 Tween(fieldStroke, .2, {Transparency = 0.2})
             end)
-            Box.FocusLost:Connect(function(enterPressed)
+
+            Box.FocusLost:Connect(function()
                 Tween(fieldStroke, .2, {Transparency = 0.7})
-                if enterPressed and clearOnEnter then
-                    Box.Text = "" -- opt-in; this also fires the live update with ""
-                end
             end)
 
             lib:RegisterFlag(flag, function() return Box.Text end, function(v) Box.Text = tostring(v or "") end)
@@ -2026,10 +1932,6 @@ function lib:Window(text, b, c, subtitleOverride)
             return h
         end
 
-        -- MultiDropdown: checkbox-style multi-select. The callback receives an
-        -- array of the picked values (in list order) on every change, and the
-        -- dropdown stays open while you pick. Returns a handle with :Get().
-        -- MultiDropdown(text, list, callback)  OR  (text, list, defaultsTable, callback)
         function content:MultiDropdown(text, list, a, b, c)
             list = list or {}
             local callback, defaults, flag
@@ -2199,9 +2101,6 @@ function lib:Window(text, b, c, subtitleOverride)
             return md
         end
 
-        -- Search: a live filter box. Hides sibling elements in this container
-        -- whose title doesn't contain the query. Put it at the top of a tab or
-        -- a section; it filters that container's elements by their label.
         function content:Search(placeholder)
             local Bar = Instance.new("Frame")
             Bar.Name = "Search"
@@ -2253,7 +2152,6 @@ function lib:Window(text, b, c, subtitleOverride)
             Box.FocusLost:Connect(function() Tween(barStroke, .2, {Transparency = 0.7}) end)
         end
 
-        -- Paragraph: a title + wrapped body block, auto-sized to its text.
         function content:Paragraph(titleText, bodyText)
             local Para = Instance.new("Frame")
             Para.Name = "Paragraph"
@@ -2316,8 +2214,6 @@ function lib:Window(text, b, c, subtitleOverride)
             return para
         end
 
-        -- Section: a grouped, auto-growing card with a header. Returns a content
-        -- table with the SAME element methods, so elements nest inside it.
         function content:Section(titleText)
             local Section = Instance.new("Frame")
             Section.Name = "Section"
@@ -2371,8 +2267,6 @@ function lib:Window(text, b, c, subtitleOverride)
             return MakeContent(Inner)
         end
 
-        -- ConfigManager: auto-builds a save / load / list UI into this container.
-        -- opts = { Default = "configName" }
         function content:ConfigManager(opts)
             opts = opts or {}
             local name = opts.Default or "default"
@@ -2434,11 +2328,11 @@ function lib:Window(text, b, c, subtitleOverride)
     return tabhold
 end
 
--- convenience: FemWareLib:Tab(...) targets the most recently created window,
--- so single-window scripts can call tabs straight off the library.
 function lib:Tab(...)
     assert(lib._lastWindow, "lib:Tab called before lib:Window")
     return lib._lastWindow:Tab(...)
 end
+
+return lib
 
 return lib
