@@ -157,28 +157,35 @@ local function AccentRail(parent, height)
 end
 
 local function Sparkle(parent, position, size)
-    local s = Instance.new("TextLabel")
-    s.Name = "Sparkle"
-    s.BackgroundTransparency = 1
-    s.Text = "\u{2726}"
-    s.Font = Enum.Font.GothamBold
-    s.TextSize = size or 13
-    s.Size = UDim2.new(0, 16, 0, 16)
-    s.Position = position
-    s.TextColor3 = WHITE
-    NewAccentGradient(s, 45)
-    s.Parent = parent
+    size = size or 12
+    local holder = Instance.new("Frame")
+    holder.Name = "Sparkle"
+    holder.BackgroundTransparency = 1
+    holder.Size = UDim2.new(0, size, 0, size)
+    holder.Position = position
+    holder.Parent = parent
+
+    local d = Instance.new("Frame")
+    d.AnchorPoint = Vector2.new(0.5, 0.5)
+    d.Position = UDim2.new(0.5, 0, 0.5, 0)
+    d.Size = UDim2.new(0.68, 0, 0.68, 0)
+    d.Rotation = 45
+    d.BackgroundColor3 = WHITE
+    d.BorderSizePixel = 0
+    d.Parent = holder
+    Corner(d, 1)
+    NewAccentGradient(d, 0)
 
     task.spawn(function()
-        while s.Parent do
-            Tween(s, 1.1, {TextTransparency = 0.6})
+        while holder.Parent do
+            Tween(d, 1.1, {BackgroundTransparency = 0.55})
             task.wait(1.2)
-            if not s.Parent then break end
-            Tween(s, 1.1, {TextTransparency = 0})
+            if not holder.Parent then break end
+            Tween(d, 1.1, {BackgroundTransparency = 0})
             task.wait(1.2)
         end
     end)
-    return s
+    return holder
 end
 
 local function AddHover(button)
@@ -956,14 +963,12 @@ function lib:Window(text, b, c, subtitleOverride)
     Version.Visible = version ~= nil
     NewAccentGradient(Version, 0)
 
-    Sparkle(TopBar, UDim2.new(1, -132, 0, 6), 11)
-
     local TabHold = Instance.new("Frame")
     TabHold.Name = "TabHold"
     TabHold.Parent = Main
     TabHold.BackgroundTransparency = 1
-    TabHold.Position = UDim2.new(0.0339285731, 0, 0.147335425, 0)
-    TabHold.Size = UDim2.new(0, 107, 0, 254)
+    TabHold.Position = UDim2.new(0, 14, 0, 47)
+    TabHold.Size = UDim2.new(0, 82, 0, 254)
     local TabHoldLayout = Instance.new("UIListLayout")
     TabHoldLayout.Parent = TabHold
     TabHoldLayout.SortOrder = Enum.SortOrder.LayoutOrder
@@ -973,7 +978,7 @@ function lib:Window(text, b, c, subtitleOverride)
     sep.BackgroundColor3 = STROKE
     sep.BackgroundTransparency = 0.8
     sep.BorderSizePixel = 0
-    sep.Position = UDim2.new(0.295, 0, 0.147, 0)
+    sep.Position = UDim2.new(0, 102, 0, 47)
     sep.Size = UDim2.new(0, 1, 0, 254)
     sep.Parent = Main
 
@@ -981,7 +986,7 @@ function lib:Window(text, b, c, subtitleOverride)
     TabFolder.Name = "TabFolder"
     TabFolder.Parent = Main
 
-    Main:TweenSize(UDim2.new(0, 560, 0, 319), OUT, QUART, .6, true)
+    Main:TweenSize(UDim2.new(0, 495, 0, 319), OUT, QUART, .6, true)
     MakeDraggable(TopBar, Main)
 
     local MinBtn = Instance.new("TextButton")
@@ -990,14 +995,20 @@ function lib:Window(text, b, c, subtitleOverride)
     MinBtn.BackgroundTransparency = 1
     MinBtn.AnchorPoint = Vector2.new(1, 0.5)
     MinBtn.Position = UDim2.new(1, -12, 0.5, 0)
-    MinBtn.Size = UDim2.new(0, 24, 0, 24)
-    MinBtn.Font = FONT_MONO
-    MinBtn.Text = "\u{2013}"
-    MinBtn.TextColor3 = DIM
-    MinBtn.TextSize = 20
+    MinBtn.Size = UDim2.new(0, 22, 0, 22)
+    MinBtn.Text = ""
     MinBtn.ZIndex = 3
-    MinBtn.MouseEnter:Connect(function() Tween(MinBtn, .2, {TextColor3 = TEXT}) end)
-    MinBtn.MouseLeave:Connect(function() Tween(MinBtn, .2, {TextColor3 = DIM}) end)
+    local minLine = Instance.new("Frame")
+    minLine.Parent = MinBtn
+    minLine.AnchorPoint = Vector2.new(0.5, 0.5)
+    minLine.Position = UDim2.new(0.5, 0, 0.5, 0)
+    minLine.Size = UDim2.new(0, 12, 0, 2)
+    minLine.BackgroundColor3 = DIM
+    minLine.BorderSizePixel = 0
+    minLine.ZIndex = 3
+    Corner(minLine, 1)
+    MinBtn.MouseEnter:Connect(function() Tween(minLine, .2, {BackgroundColor3 = TEXT}) end)
+    MinBtn.MouseLeave:Connect(function() Tween(minLine, .2, {BackgroundColor3 = DIM}) end)
 
     local restorePill = Instance.new("TextButton")
     restorePill.Name = "FemWarePill"
@@ -1024,7 +1035,7 @@ function lib:Window(text, b, c, subtitleOverride)
         hidden = false
         restorePill.Visible = false
         Main.Visible = true
-        Main:TweenSize(UDim2.new(0, 560, 0, 319), OUT, QUART, .5, true)
+        Main:TweenSize(UDim2.new(0, 495, 0, 319), OUT, QUART, .5, true)
     end
     local function Hide()
         if hidden then return end
@@ -1173,7 +1184,7 @@ function lib:Window(text, b, c, subtitleOverride)
         TabBtn.Name = "TabBtn"
         TabBtn.Parent = TabHold
         TabBtn.BackgroundTransparency = 1
-        TabBtn.Size = UDim2.new(0, 107, 0, 22)
+        TabBtn.Size = UDim2.new(0, 82, 0, 22)
         TabBtn.Text = ""
 
         local TabTitle = Instance.new("TextLabel")
@@ -1205,7 +1216,7 @@ function lib:Window(text, b, c, subtitleOverride)
         Tab.Active = true
         Tab.BackgroundTransparency = 1
         Tab.BorderSizePixel = 0
-        Tab.Position = UDim2.new(0.31400001, 0, 0.147, 0)
+        Tab.Position = UDim2.new(0, 110, 0, 47)
         Tab.Size = UDim2.new(0, 373, 0, 254)
         Tab.CanvasSize = UDim2.new(0, 0, 0, 0)
         Tab.ScrollBarThickness = 3
